@@ -77,10 +77,9 @@ body{background:#5ec4f2;font:16px/1.4 "Baloo 2",system-ui,sans-serif;color:#1732
 {
 const cv=document.getElementById('c'),ctx=cv.getContext('2d'),$=id=>document.getElementById(id);
 const COLORS=[{n:'Kırmızı',a:'#ff4b5c',b:'#c81d36',acc:'kırmızı'},{n:'Sarı',a:'#ffd02c',b:'#e09a00',acc:'sarı'},{n:'Pembe',a:'#ff8cc0',b:'#d94c8c',acc:'pembe'},{n:'Turuncu',a:'#ff8a2a',b:'#d45e00',acc:'turuncu'},{n:'Mor',a:'#9b6bff',b:'#6c3fd6',acc:'mor'},{n:'Yeşil',a:'#3ccf6e',b:'#1f9c4b',acc:'yeşil'},{n:'Mavi',a:'#2fa8ff',b:'#1272c9',acc:'mavi'}];
-const ANIMALS={cat:{n:'Kedi',s:'Miyav!'},bear:{n:'Ayı',s:'Hav hav değil, ıhhh!'},frog:{n:'Kurbağa',s:'Vrak vrak!'},chick:{n:'Civciv',s:'Cik cik!'}};
-ANIMALS.bear.s='Grrr!';
+const ANIMALS={cat:'Kedi',bear:'Ayı',frog:'Kurbağa',chick:'Civciv'};
 const FACES=['none','cat','bear','frog','chick','smile','none'];
-const ZOO=[['🐶','Köpek','Hav hav!'],['🐱','Kedi','Miyav!'],['🐮','İnek','Möö!'],['🐑','Koyun','Mee mee!'],['🐐','Keçi','Meee!'],['🐔','Tavuk','Gıt gıt gıdak!'],['🐤','Civciv','Cik cik!'],['🦆','Ördek','Vak vak!'],['🐴','At','İhihihi! Dıgıdık dıgıdık!'],['🐸','Kurbağa','Vrak vrak!'],['🦁','Aslan','Rooaarr!'],['🐻','Ayı','Grrr!'],['🐵','Maymun','U u a a!'],['🐘','Fil','Pıırrr!'],['🐝','Arı','Vızzz!'],['🦉','Baykuş','Hu hu!'],['🐰','Tavşan','Hop hop!'],['🐟','Balık','Blup blup!'],['🐦','Kuş','Cik cik cik!'],['🐍','Yılan','Tısss!']];
+const ZOO=[['🐶','Köpek','dog'],['🐱','Kedi','cat'],['🐮','İnek','cow'],['🐑','Koyun','sheep'],['🐐','Keçi','goat'],['🐔','Tavuk','hen'],['🐤','Civciv','chick'],['🦆','Ördek','duck'],['🐴','At','horse'],['🐸','Kurbağa','frog'],['🦁','Aslan','lion'],['🐻','Ayı','bear'],['🐵','Maymun','monkey'],['🐘','Fil','elephant'],['🐝','Arı','bee'],['🦉','Baykuş','owl'],['🐰','Tavşan','rabbit'],['🐟','Balık','fish'],['🐦','Kuş','bird'],['🐍','Yılan','snake']];
 let lastAn=-1;function nextAnimal(){let i;do{i=Math.floor(rnd()*ZOO.length)}while(i===lastAn);lastAn=i;return i;}
 let free=[];const EMF='"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
 const NUMS=['Bir','İki','Üç','Dört','Beş','Altı','Yedi','Sekiz','Dokuz','On'];
@@ -101,10 +100,20 @@ for(let i=0;i<6;i++)addBalloon(H*(0.3+i*0.12));
 /* speech: Turkish voice if the device has one */
 let voice=null;const pickVoice=()=>{try{voice=speechSynthesis.getVoices().find(v=>/^tr/i.test(v.lang))||null}catch(e){}};
 try{pickVoice();speechSynthesis.onvoiceschanged=pickVoice}catch(e){}
-function say(t){if(!sound)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='tr-TR';if(voice)u.voice=voice;u.rate=0.85;u.pitch=1.25;speechSynthesis.speak(u);}catch(e){}}
+function say(t){hush();speak(t);}
+function speak(t){if(!sound)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='tr-TR';if(voice)u.voice=voice;u.rate=0.85;u.pitch=1.25;speechSynthesis.speak(u);}catch(e){}}
 
 const NOTES=[523,587,659,784,880,1047];
-function audio(){if(!actx){try{actx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(actx&&actx.state==='suspended')actx.resume();}
+function audio(){if(!actx){try{actx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(actx&&actx.state==='suspended')actx.resume();loadClips();}
+/* animal sounds: the recording plays first, then the name is spoken */
+const clips={};let playing=null,nameT=0;
+function loadClips(){if(!actx||loadClips.done)return;loadClips.done=true;
+  ZOO.forEach(z=>fetch('sounds/'+z[2]+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(d=>new Promise((ok,no)=>actx.decodeAudioData(d,ok,no))).then(b=>{clips[z[2]]=b}).catch(()=>{}));}
+function hush(){clearTimeout(nameT);if(playing){try{playing.stop()}catch(e){}playing=null;}}
+function animal(key,name){hush();if(!sound)return;try{speechSynthesis.cancel()}catch(e){}
+  const b=clips[key];if(!b||!actx){speak(name);return;}
+  const n=actx.createBufferSource(),g=actx.createGain();n.buffer=b;g.gain.value=0.9;n.connect(g).connect(actx.destination);n.start(actx.currentTime+0.08);playing=n;
+  nameT=setTimeout(()=>speak(name),b.duration*1000+150);}
 function tone(f,dur,type,vol,slide){if(!sound||!actx)return;const t=actx.currentTime,o=actx.createOscillator(),g=actx.createGain();
   o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(f*slide,t+dur);
   g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
@@ -119,8 +128,8 @@ function confetti(){for(let i=0;i<70;i++)parts.push({x:rnd()*W,y:-20-rnd()*H*0.3
 function label(x,y,text,col){labels.push({x:Math.min(W-80,Math.max(80,x)),y,text,col,life:1.6});}
 
 function onPop(b,x,y){count++;$('n').textContent=count;const an=ANIMALS[b.face];
-  if(mode==='animal'&&b.an!=null){const z=ZOO[b.an];free.push({x,y,r:b.r,em:z[0],t:0,dir:rnd()<0.5?-1:1});label(x,y-b.r*1.2,z[1],'#e8344e');say(z[1]+'! '+z[2]);tone(NOTES[b.an%6],0.3,'sine',0.25);return;}
-  if(mode==='free'){label(x,y,b.c.n,b.c.a);say(an?b.c.n+' '+an.n.toLowerCase()+'! '+an.s:b.c.n+'!');tone(NOTES[b.ci%6],0.35,'sine',0.3);}
+  if(mode==='animal'&&b.an!=null){const z=ZOO[b.an];free.push({x,y,r:b.r,em:z[0],t:0,dir:rnd()<0.5?-1:1});label(x,y-b.r*1.2,z[1],'#e8344e');animal(z[2],z[1]+'!');return;}
+  if(mode==='free'){label(x,y,b.c.n,b.c.a);if(an)animal(b.face,b.c.n+' '+an.toLowerCase()+'!');else{say(b.c.n+'!');tone(NOTES[b.ci%6],0.35,'sine',0.3);}}
   else if(mode==='find'){
     if(b.ci===target){found++;label(x,y,'Aferin!',b.c.a);tone(880,0.3,'sine',0.3);renderTask();
       if(found>=3){confetti();tune();say('Aferin! Hepsini buldun!');setTimeout(()=>{newTarget(true)},2200);}else say('Aferin! '+b.c.n+'!');}
@@ -206,9 +215,9 @@ const sndBtn=$('snd');
 const ON='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
 const OFF='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
 const setSnd=()=>sndBtn.innerHTML=sound?ON:OFF;setSnd();
-sndBtn.onclick=()=>{sound=!sound;setSnd();audio();if(!sound)try{speechSynthesis.cancel()}catch(e){}};
+sndBtn.onclick=()=>{sound=!sound;setSnd();audio();if(!sound){hush();try{speechSynthesis.cancel()}catch(e){}}};
 $('fs').onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{});}catch(e){}};
-$('home').onclick=()=>{running=false;$('start').hidden=false;$('task').hidden=true;try{speechSynthesis.cancel()}catch(e){}};
+$('home').onclick=()=>{running=false;$('start').hidden=false;$('task').hidden=true;hush();try{speechSynthesis.cancel()}catch(e){}};
 document.querySelectorAll('.mode').forEach(btn=>btn.onclick=()=>{audio();mode=btn.dataset.m;$('task').style.paddingLeft='';counted=0;running=true;$('start').hidden=true;
   try{document.fullscreenElement||document.documentElement.requestFullscreen?.().catch(()=>{});}catch(e){}
   balloons.forEach(b=>{if(mode==='count')b.face='smile';b.an=mode==='animal'?nextAnimal():null;});
