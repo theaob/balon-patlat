@@ -106,13 +106,14 @@ function speak(t){if(!sound)return;try{speechSynthesis.cancel();const u=new Spee
 const NOTES=[523,587,659,784,880,1047];
 function audio(){if(!actx){try{actx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(actx&&actx.state==='suspended')actx.resume();loadClips();}
 /* animal sounds: the recording plays first, then the name is spoken */
+const VOL={monkey:0.4,bee:0.35}; /* quieter than the 0.9 default */
 const clips={};let playing=null,nameT=0;
 function loadClips(){if(!actx||loadClips.done)return;loadClips.done=true;
   ZOO.forEach(z=>fetch('sounds/'+z[2]+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(d=>new Promise((ok,no)=>actx.decodeAudioData(d,ok,no))).then(b=>{clips[z[2]]=b}).catch(()=>{}));}
 function hush(){clearTimeout(nameT);if(playing){try{playing.stop()}catch(e){}playing=null;}}
 function animal(key,name){hush();if(!sound)return;try{speechSynthesis.cancel()}catch(e){}
   const b=clips[key];if(!b||!actx){speak(name);return;}
-  const n=actx.createBufferSource(),g=actx.createGain();n.buffer=b;g.gain.value=0.9;n.connect(g).connect(actx.destination);n.start(actx.currentTime+0.08);playing=n;
+  const n=actx.createBufferSource(),g=actx.createGain();n.buffer=b;g.gain.value=VOL[key]??0.9;n.connect(g).connect(actx.destination);n.start(actx.currentTime+0.08);playing=n;
   nameT=setTimeout(()=>speak(name),b.duration*1000+150);}
 function tone(f,dur,type,vol,slide){if(!sound||!actx)return;const t=actx.currentTime,o=actx.createOscillator(),g=actx.createGain();
   o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(f*slide,t+dur);
